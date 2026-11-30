@@ -50,12 +50,16 @@ form.addEventListener("submit", async (event) => {
             console.error("HTTP status:", response.status);
             console.error("Backend response:", data);
 
-            const message = data.error
-                || JSON.stringify(data, null, 2)
-                || "Не удалось определить правильный ответ.";
+            if (data.identification?.reason === "NO_RELIABLE_MATCH") {
+                throw new Error(
+                    "Не удалось сопоставить распознанный вопрос с базой знаний. " +
+                    "Правильный ответ не определён. " +
+                    "Обратитесь к ответственному за чек-лист."
+                );
+            }
 
             throw new Error(
-                `HTTP ${response.status}: ${message}`
+                data.error || "Не удалось обработать фотографию. Попробуйте ещё раз."
             );
         }
 
