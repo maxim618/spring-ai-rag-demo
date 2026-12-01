@@ -48,6 +48,12 @@ public final class LlmQuestionSemanticMatcher implements QuestionSemanticMatcher
         BeanOutputConverter<MatchDecision> outputConverter =
                 new BeanOutputConverter<>(MatchDecision.class);
 
+        logger.debug(
+                "Starting semantic question identification: candidateCount={}, candidateIds={}",
+                availableCandidates.size(),
+                idsOf(availableCandidates)
+        );
+
         try {
             String rawResponse = chatClient.prompt()
                     .system("""
@@ -73,16 +79,7 @@ public final class LlmQuestionSemanticMatcher implements QuestionSemanticMatcher
                     .call()
                     .content();
 
-            try {
-                decision = outputConverter.convert(rawResponse);
-            } catch (RuntimeException conversionException) {
-                logger.error(
-                        "Could not convert semantic matcher response to MatchDecision. Raw model response: {}",
-                        rawResponse,
-                        conversionException
-                );
-                throw conversionException;
-            }
+            decision = outputConverter.convert(rawResponse);
         } catch (RuntimeException exception) {
             logger.error(
                     "Question identification failed during LLM call or response conversion",
@@ -94,7 +91,14 @@ public final class LlmQuestionSemanticMatcher implements QuestionSemanticMatcher
                     exception
             );
         }
-        return toResult(decision, availableCandidates);
+        QuestionIdentificationResult result = toResult(decision, availableCandidates);
+
+        logger.debug(
+                "Semantic question identification result: resultType={}, candidateIds={}",
+                result.getClass().getSimpleName(),
+                result.candidateQuestionIds()
+        );
+        return result;
     }
 
     private static String userPrompt(
