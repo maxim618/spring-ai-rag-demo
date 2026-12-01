@@ -15,9 +15,15 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @RestController
 @RequestMapping("/checklist/questions")
 public class ChecklistQuestionController {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(ChecklistQuestionController.class);
 
     private final ChecklistService checklistService;
     private final ScreenshotQuestionExtractor screenshotQuestionExtractor;
@@ -61,6 +67,12 @@ public class ChecklistQuestionController {
             return ResponseEntity.badRequest().body(Map.of("error", "Screenshot must not be empty"));
         }
 
+        logger.debug(
+                "Received screenshot upload: contentType='{}', size={} bytes",
+                image.getContentType(),
+                image.getSize()
+        );
+
         final ScreenshotQuestionExtractor.ExtractedScreenshotQuestion extracted;
         try {
             extracted = screenshotQuestionExtractor.extractTopmostQuestion(
@@ -78,6 +90,11 @@ public class ChecklistQuestionController {
                     Map.of("error", "Could not read uploaded screenshot")
             );
         }
+
+        logger.debug(
+                "Screenshot question extraction completed: answerOptionsCount={}",
+                extracted.answerOptions().size()
+        );
 
         NormalizedChecklistQuestion question = new NormalizedChecklistQuestion(
                 extracted.text(),

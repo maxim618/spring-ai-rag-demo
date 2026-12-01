@@ -8,8 +8,15 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalDouble;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.ai.document.Document;
+
 @Service
 public class ChecklistService {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(ChecklistService.class);
 
     private final ChecklistKnowledgeBaseRetriever retriever;
     private final ChecklistQuestionIdentifier identifier;
@@ -52,11 +59,24 @@ public class ChecklistService {
     ) {
         Objects.requireNonNull(question, "question");
 
-        List<org.springframework.ai.document.Document> candidates =
-                retriever.retrieve(question.text());
+        List<Document> candidates = retriever.retrieve(question.text());
+
+        logger.debug(
+                "Knowledge base retrieval completed: candidateCount={}, candidateIds={}",
+                candidates.size(),
+                candidates.stream()
+                        .map(document -> document.getMetadata().get("questionId"))
+                        .toList()
+        );
 
         QuestionIdentificationResult identification =
                 identifier.identify(question, candidates);
+
+        logger.debug(
+                "Question identification completed: resultType={}, candidateIds={}",
+                identification.getClass().getSimpleName(),
+                identification.candidateQuestionIds()
+        );
 
         if (identification instanceof QuestionIdentificationResult.Identified identified) {
             ChecklistQuestion sourceQuestion = questionsById.get(identified.questionId());
