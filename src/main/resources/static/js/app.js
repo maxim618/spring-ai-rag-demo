@@ -53,8 +53,7 @@ form.addEventListener("submit", async (event) => {
             if (data.identification?.reason === "NO_RELIABLE_MATCH") {
                 throw new Error(
                     "Не удалось сопоставить распознанный вопрос с базой знаний. " +
-                    "Правильный ответ не определён. " +
-                    "Обратитесь к ответственному за чек-лист."
+                    "Правильный ответ не определён. "
                 );
             }
 
