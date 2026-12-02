@@ -1,0 +1,5 @@
+.git/
+.idea/
+target/
+secrets/
+data/checklist-knowledge-base.json

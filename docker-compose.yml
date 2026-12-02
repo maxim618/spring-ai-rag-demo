@@ -1,15 +1,34 @@
 services:
   postgres:
     image: pgvector/pgvector:pg17
-    container_name: spring-ai-rag-postgres
-    environment:
-      POSTGRES_DB: rag
-      POSTGRES_USER: rag
-      POSTGRES_PASSWORD: rag
-    ports:
-      - "5432:5432"
+    env_file:
+      - ./secrets/db/.env
     volumes:
       - pgvector-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/rag
+      KNOWLEDGE_FILE: /app/config/checklist-knowledge-base.json
+    volumes:
+      - ./micro-env.list:/app/micro-env.list:ro
+      - ./secrets:/app/secrets:ro
+      - ./data/checklist-knowledge-base.json:/app/config/checklist-knowledge-base.json:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   pgvector-data:
