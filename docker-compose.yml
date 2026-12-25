@@ -3,6 +3,8 @@ services:
     image: pgvector/pgvector:pg17
     env_file:
       - ./secrets/db/.env
+    ports:
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgvector-data:/var/lib/postgresql/data
     healthcheck:
